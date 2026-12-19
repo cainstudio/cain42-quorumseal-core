@@ -12,7 +12,7 @@ def serve(host='127.0.0.1', port=38404):
         def _body(self): n=int(self.headers.get('Content-Length','0')); return json.loads(self.rfile.read(n) or b'{}')
         def do_GET(self):
             p=urlparse(self.path).path
-            if p in ('/health','/v1/health'): return self._json(200,{'ok':True,'service':'quorumseal-core','version':'0.1.0'})
+            if p in ('/health','/v1/health'): return self._json(200,{'ok':True,'service':'quorumseal-core','version':'0.2.0'})
             if p=='/v1/audit/verify': return self._json(200,audit.verify())
             return self._json(404,{'error':'not found'})
         def do_POST(self):
@@ -35,7 +35,9 @@ def serve(host='127.0.0.1', port=38404):
                 if not d: return self._json(404,{'error':'not found'})
                 res=finalize(d['votes'], threshold=d['threshold'], decision_id=did)
                 audit.append({'action':'finalize','decision_id':did,'status':res.status})
-                return self._json(200,res.to_dict())
+                out=res.to_dict()
+                if body.get('format')=='siem': return self._json(200, {'event_type':'quorumseal.finalize','decision_id':did,'status':out.get('status'),'votes_for':out.get('votes_for'),'votes_against':out.get('votes_against')})
+                return self._json(200,out)
             return self._json(404,{'error':'not found'})
         def log_message(self, fmt,*args): pass
     HTTPServer((host,port),H).serve_forever()
