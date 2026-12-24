@@ -12,7 +12,7 @@ def serve(host='127.0.0.1', port=38404):
         def _body(self): n=int(self.headers.get('Content-Length','0')); return json.loads(self.rfile.read(n) or b'{}')
         def do_GET(self):
             p=urlparse(self.path).path
-            if p in ('/health','/v1/health'): return self._json(200,{'ok':True,'service':'quorumseal-core','version':'0.2.0'})
+            if p in ('/health','/v1/health'): return self._json(200,{'ok':True,'service':'quorumseal-core','version':'0.3.0'})
             if p=='/v1/audit/verify': return self._json(200,audit.verify())
             return self._json(404,{'error':'not found'})
         def do_POST(self):
