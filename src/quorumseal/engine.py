@@ -1,5 +1,5 @@
 from __future__ import annotations
-import copy, hashlib, hmac, json, math, os, time, unicodedata, uuid
+import copy, hashlib, hmac, json, math, os, threading, time, unicodedata, uuid
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
@@ -72,12 +72,13 @@ class AuditLog:
         if key is not None and (not isinstance(key,bytes) or len(key)<16): raise ValueError('key must be at least 16 bytes')
         self._key=key or os.urandom(32)
         self.entries: List[Dict[str,Any]] = []
-        self.prev = '0'*64
+        self.prev = '0'*64; self._lock = threading.Lock()
     def append(self, event: Dict[str,Any]) -> Dict[str,Any]:
-        entry = {"seq":len(self.entries)+1, "ts":time.time(), "event":copy.deepcopy(event), "prev":self.prev}
-        entry['hash']=_mac(self._key,entry)
-        self.prev=entry['hash']
-        self.entries.append(entry)
+        with self._lock:
+            entry = {"seq":len(self.entries)+1, "ts":time.time(), "event":copy.deepcopy(event), "prev":self.prev}
+            entry['hash']=_mac(self._key,entry)
+            self.prev=entry['hash']
+            self.entries.append(entry)
         return copy.deepcopy(entry)
     def verify(self, expected_head: Optional[str]=None) -> Dict[str,Any]:
         return verify_audit(self.entries, key=self._key, expected_head=expected_head or self.prev)
